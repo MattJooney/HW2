@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Web Synth — Assignment 3</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: monospace;
+      background: #1c1c1c;
+      color: #ddd;
+      padding: 24px;
+    }
+
+    header {
+      margin-bottom: 24px;
+    }
+
+    header h1 {
+      font-size: 1.3rem;
+      color: #fff;
+      margin-bottom: 4px;
+    }
+
+    header p {
+      font-size: 0.75rem;
+      color: #666;
+    }
+
+    .controls {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      margin-bottom: 20px;
+    }
+
+    .panel {
+      background: #242424;
+      border: 1px solid #353535;
+      border-radius: 5px;
+      padding: 16px;
+    }
+
+    .panel h2 {
+      font-size: 0.75rem;
+      font-weight: bold;
+      color: #bbb;
+      margin-bottom: 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    /* buttons */
+    .btn-group {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    button {
+      font-family: monospace;
+      font-size: 0.75rem;
+      padding: 5px 11px;
+      background: #2e2e2e;
+      color: #999;
+      border: 1px solid #3e3e3e;
+      border-radius: 3px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #363636;
+      color: #ddd;
+    }
+
+    button.active {
+      background: #1a5276;
+      color: #7ec8f5;
+      border-color: #1a5276;
+    }
+
+    /* param rows */
+    .param {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 9px;
+      min-width: 0;
+    }
+
+    .param label {
+      font-size: 0.68rem;
+      color: #888;
+      min-width: 70px;
+      flex-shrink: 0;
+    }
+
+    .param input[type="range"] {
+      flex: 1;
+      min-width: 0;
+      width: 0;
+      accent-color: #2980b9;
+      cursor: pointer;
+      height: 14px;
+    }
+
+    .param .val {
+      font-size: 0.68rem;
+      color: #aaa;
+      min-width: 46px;
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    select {
+      font-family: monospace;
+      font-size: 0.72rem;
+      background: #2e2e2e;
+      color: #bbb;
+      border: 1px solid #3e3e3e;
+      border-radius: 3px;
+      padding: 4px 7px;
+      width: 100%;
+      margin-bottom: 12px;
+      cursor: pointer;
+    }
+
+    .subsection {
+      margin-top: 12px;
+      padding: 10px 12px;
+      background: #1a1a1a;
+      border: 1px solid #2e2e2e;
+      border-radius: 3px;
+    }
+
+    .subsection h3 {
+      font-size: 0.65rem;
+      color: #666;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 10px;
+    }
+
+    .divider {
+      border: none;
+      border-top: 1px solid #2e2e2e;
+      margin: 12px 0;
+    }
+
+    /* keyboard */
+    .keyboard-section {
+      background: #242424;
+      border: 1px solid #353535;
+      border-radius: 5px;
+      padding: 16px;
+    }
+
+    .keyboard-section h2 {
+      font-size: 0.75rem;
+      font-weight: bold;
+      color: #bbb;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 14px;
+    }
+
+    #keysWrapper {
+      display: flex;
+      align-items: flex-start;
+      gap: 2px;
+      position: relative;
+    }
+
+    .key {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      padding-bottom: 7px;
+      width: 38px;
+      height: 115px;
+      background: #2a2a2a;
+      border: 1px solid #404040;
+      border-radius: 0 0 4px 4px;
+      cursor: pointer;
+      font-size: 0.5rem;
+      color: #555;
+      user-select: none;
+      flex-shrink: 0;
+    }
+
+    .key:hover { background: #333; color: #888; }
+
+    .key.black-key {
+      width: 26px;
+      height: 72px;
+      background: #111;
+      border-color: #2a2a2a;
+      color: #3a3a3a;
+      z-index: 2;
+    }
+
+    .key.black-key:hover { background: #1c1c1c; }
+
+    .key.active-key {
+      background: #1a5276 !important;
+      color: #7ec8f5 !important;
+      border-color: #2980b9 !important;
+    }
+
+    .key-note { margin-bottom: 2px; }
+
+    .key-hint {
+      font-size: 0.6rem;
+      color: #555;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Web Synth</h1>
+  <p>Assignment 3 &mdash; press keys to play (Z&ndash;M lower octave, Q&ndash;U upper octave)</p>
+</header>
+
+<div class="controls">
+
+  <!-- synth mode + per-mode params -->
+  <div class="panel" style="width: 270px">
+    <h2>Synthesis Mode</h2>
+
+    <div class="btn-group">
+      <button class="active" id="additiveButton">Additive</button>
+      <button id="amButton">AM</button>
+      <button id="fmButton">FM</button>
+    </div>
+
+    <div class="btn-group">
+      <button class="active" id="sineButton">Sine</button>
+      <button id="sawtoothButton">Sawtooth</button>
+    </div>
+
+    <div class="subsection" id="additiveControls">
+      <h3>Additive params</h3>
+      <div class="param">
+        <label>Partials</label>
+        <input type="range" id="numPartials" min="1" max="12" step="1" value="3">
+        <span class="val" id="numPartialsVal">3</span>
+      </div>
+      <div class="param">
+        <label>Rolloff</label>
+        <input type="range" id="partialRolloff" min="0.1" max="2" step="0.05" value="1.0">
+        <span class="val" id="partialRolloffVal">1.00</span>
+      </div>
+    </div>
+
+    <div class="subsection" id="amControls" style="display:none">
+      <h3>AM params</h3>
+      <div class="param">
+        <label>Mod freq</label>
+        <input type="range" id="amModFreq" min="0.5" max="1000" step="0.5" value="100">
+        <span class="val" id="amModFreqVal">100 Hz</span>
+      </div>
+      <div class="param">
+        <label>Mod depth</label>
+        <input type="range" id="amModDepth" min="0" max="1" step="0.01" value="0.5">
+        <span class="val" id="amModDepthVal">0.50</span>
+      </div>
+    </div>
+
+    <div class="subsection" id="fmControls" style="display:none">
+      <h3>FM params</h3>
+      <div class="param">
+        <label>Mod ratio</label>
+        <input type="range" id="fmModRatio" min="0.25" max="8" step="0.25" value="2">
+        <span class="val" id="fmModRatioVal">2.00x</span>
+      </div>
+      <div class="param">
+        <label>Mod index</label>
+        <input type="range" id="fmModIndex" min="0" max="10" step="0.1" value="1.5">
+        <span class="val" id="fmModIndexVal">1.50</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- envelope + volume -->
+  <div class="panel" style="width: 240px">
+    <h2>Envelope (ADSR)</h2>
+    <div class="param">
+      <label>Attack</label>
+      <input type="range" id="attack" min="0.001" max="2" step="0.001" value="0.02">
+      <span class="val" id="attackVal">0.02s</span>
+    </div>
+    <div class="param">
+      <label>Decay</label>
+      <input type="range" id="decay" min="0.01" max="2" step="0.01" value="0.1">
+      <span class="val" id="decayVal">0.10s</span>
+    </div>
+    <div class="param">
+      <label>Sustain</label>
+      <input type="range" id="sustain" min="0.01" max="1" step="0.01" value="0.7">
+      <span class="val" id="sustainVal">0.70</span>
+    </div>
+    <div class="param">
+      <label>Release</label>
+      <input type="range" id="release" min="0.01" max="4" step="0.01" value="0.3">
+      <span class="val" id="releaseVal">0.30s</span>
+    </div>
+
+    <hr class="divider">
+
+    <div class="param">
+      <label>Volume</label>
+      <input type="range" id="masterVol" min="0" max="1" step="0.01" value="0.5">
+      <span class="val" id="masterVolVal">50%</span>
+    </div>
+  </div>
+
+  <!-- LFO -->
+  <div class="panel" style="width: 220px">
+    <h2>LFO</h2>
+
+    <label style="font-size:0.68rem; color:#777; display:block; margin-bottom:5px">Destination</label>
+    <select id="lfoDestination">
+      <option value="pitch">Pitch (vibrato)</option>
+      <option value="amplitude">Amplitude (tremolo)</option>
+      <option value="amModFreq">AM mod freq</option>
+      <option value="fmModIndex">FM mod index</option>
+    </select>
+
+    <div class="param">
+      <label>Rate</label>
+      <input type="range" id="lfoRate" min="0.1" max="20" step="0.1" value="4">
+      <span class="val" id="lfoRateVal">4.0 Hz</span>
+    </div>
+    <div class="param">
+      <label>Depth</label>
+      <input type="range" id="lfoDepth" min="0" max="1" step="0.01" value="0">
+      <span class="val" id="lfoDepthVal">0.00</span>
+    </div>
+
+    <hr class="divider">
+
+    <label style="font-size:0.68rem; color:#777; display:block; margin-bottom:7px">LFO shape</label>
+    <div class="btn-group">
+      <button class="active" id="lfoSineBtn">Sine</button>
+      <button id="lfoSquareBtn">Square</button>
+      <button id="lfoTriBtn">Tri</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- keyboard -->
+<div class="keyboard-section">
+  <h2>Keyboard &mdash; <span id="noteDisplay" style="color:#7ec8f5; font-size:0.75rem; letter-spacing:0">—</span></h2>
+  <div id="keysWrapper"></div>
+  <p class="key-hint">Black keys: S D &nbsp; G H J &nbsp; 2 3 &nbsp; 5 6 7</p>
+</div>
+
+<script src="synth.js"></script>
+</body>
+</html>
